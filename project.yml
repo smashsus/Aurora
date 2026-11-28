@@ -1,0 +1,44 @@
+name: Aurora
+options:
+  deploymentTarget:
+    iOS: '16.0'
+targets:
+  Aurora:
+    type: application
+    platform: iOS
+    sources:
+      - path: App
+        includes:
+          - '*.swift'
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: org.aurora.Aurora
+        SUPPORTED_PLATFORMS: iphoneos iphonesimulator
+        TARGETED_DEVICE_FAMILY: '1,2'
+        SWIFT_VERSION: '5.0'
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
+        MARKETING_VERSION: '1.0'
+        CURRENT_PROJECT_VERSION: '1'
+        SWIFT_OBJC_BRIDGING_HEADER: core/include/AuroraCore.h
+        ENABLE_USER_SCRIPT_SANDBOXING: NO
+        LIBRARY_SEARCH_PATHS:
+          - $(inherited)
+          - '"$(DERIVED_FILE_DIR)/aurora-rust"'
+        OTHER_LDFLAGS: $(inherited) -laurora_core
+    preBuildScripts:
+      - name: Build Rust archive for selected iOS SDK
+        script: bash "$SRCROOT/scripts/build-rust.sh"
+        basedOnDependencyAnalysis: false
+        outputFiles:
+          - $(DERIVED_FILE_DIR)/aurora-rust/libaurora_core.a
+schemes:
+  Aurora:
+    build:
+      targets:
+        Aurora: all
+    run:
+      config: Debug
+    archive:
+      config: Release
