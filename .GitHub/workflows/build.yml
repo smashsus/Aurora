@@ -1,0 +1,33 @@
+name: Build Aurora
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  simulator:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Select stable Rust
+        run: |
+          rustup toolchain install stable --profile minimal
+          echo 'RUSTUP_TOOLCHAIN=stable' >> "$GITHUB_ENV"
+      - name: Run host Rust tests
+        run: cargo test --manifest-path core/Cargo.toml
+      - name: Install XcodeGen
+        run: command -v xcodegen >/dev/null || brew install xcodegen
+      - name: Build and zip Release simulator app
+        run: bash scripts/build-simulator.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Aurora-simulator-${{ runner.arch }}
+          path: build/Aurora-simulator.zip
+          if-no-files-found: error
+      - name: Check unsigned Release device build
+        run: |
+          xcodebuild -project Aurora.xcodeproj -scheme Aurora -configuration Release \
+            -sdk iphoneos -destination 'generic/platform=iOS' \
+            -derivedDataPath "$PWD/build/DerivedData" CODE_SIGNING_ALLOWED=NO build
+            
