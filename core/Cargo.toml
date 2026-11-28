@@ -6,7 +6,7 @@ publish = false
 
 [lib]
 name = "aurora_core"
-crate-type = ["staticlib"]
+crate-type = ["staticlib", "rlib"]
 
 [dependencies]
 calamine = "=0.31.0"
