@@ -1,30 +1,39 @@
 name: Build Aurora
+
 on:
   push:
   pull_request:
   workflow_dispatch:
+
 permissions:
   contents: read
+
 jobs:
   simulator:
     runs-on: macos-15
     steps:
       - uses: actions/checkout@v4
+
       - name: Select stable Rust
         run: |
           rustup toolchain install stable --profile minimal
           echo 'RUSTUP_TOOLCHAIN=stable' >> "$GITHUB_ENV"
+
       - name: Run host Rust tests
         run: cargo test --manifest-path core/Cargo.toml
+
       - name: Install XcodeGen
         run: command -v xcodegen >/dev/null || brew install xcodegen
+
       - name: Build and zip Release simulator app
         run: bash scripts/build-simulator.sh
+
       - uses: actions/upload-artifact@v4
         with:
           name: Aurora-simulator-${{ runner.arch }}
           path: build/Aurora-simulator.zip
           if-no-files-found: error
+
       - name: Check unsigned Release device build
         run: |
           xcodebuild -project Aurora.xcodeproj -scheme Aurora -configuration Release \
@@ -35,14 +44,20 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
+
       - uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools'
+
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
+
       - name: Install Android SDK and Rust targets
         run: |
           sdkmanager 'platforms;android-35' 'build-tools;35.0.0' 'ndk;27.2.12479018'
@@ -51,17 +66,20 @@ jobs:
           rustup default stable
           rustup target add aarch64-linux-android armv7-linux-androideabi x86_64-linux-android
           cargo install cargo-ndk --version 3.5.4 --locked
+
       - name: Test and cross-compile Rust
         run: |
           cargo test --manifest-path core/Cargo.toml
           cd android/native
           cargo ndk -p 26 -t arm64-v8a -t armeabi-v7a -t x86_64 -o ../app/src/main/jniLibs build --release
+
       - name: Build and verify installable APK
         run: |
           gradle -p android :app:assembleDebug
           cp android/app/build/outputs/apk/debug/app-debug.apk Aurora-debug.apk
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify Aurora-debug.apk
           unzip -Z1 Aurora-debug.apk | grep -Fx 'lib/arm64-v8a/libaurora_android.so'
+
       - uses: actions/upload-artifact@v4
         with:
           name: Aurora-Android-APK
