@@ -1,0 +1,11 @@
+# Generated build products
+/build/
+/DerivedData/
+/Aurora.xcodeproj/
+/core/target/
+/target/
+
+# Local Xcode and macOS state
+xcuserdata/
+*.xcuserstate
+.DS_Store
